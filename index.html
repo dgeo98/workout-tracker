@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Workout Tracker</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>Workout Tracker</h1>
+        <p>Track routines, sets, reps, and progress.</p>
+    </header>
+
+    <nav class="tab-navigation">
+        <button class="tab-button active" data-page="workout-page">
+            Workout
+        </button>
+
+        <button class="tab-button" data-page="routines-page">
+            Routines
+        </button>
+
+        <button class="tab-button" data-page="history-page">
+            History
+        </button>
+    </nav>
+
+    <main class="app-container">
+
+        <!-- WORKOUT PAGE -->
+        <section id="workout-page" class="page active-page">
+            <div id="no-active-workout" class="empty-state">
+                <h2>No workout in progress</h2>
+                <p>Choose a routine to begin a workout.</p>
+
+                <button id="go-to-routines-button" class="primary-button">
+                    View Routines
+                </button>
+            </div>
+
+            <div id="active-workout" class="hidden">
+                <div class="workout-header">
+                    <div>
+                        <p class="section-label">Current workout</p>
+                        <h2 id="active-workout-name"></h2>
+                        <p id="workout-start-time" class="muted-text"></p>
+                    </div>
+
+                    <button
+                        id="cancel-workout-button"
+                        class="danger-outline-button"
+                    >
+                        Cancel
+                    </button>
+                </div>
+
+                <div id="active-exercises"></div>
+
+                <button
+                    id="finish-workout-button"
+                    class="finish-button"
+                >
+                    Finish Workout
+                </button>
+            </div>
+        </section>
+
+        <!-- ROUTINES PAGE -->
+        <section id="routines-page" class="page">
+            <div class="section-heading">
+                <div>
+                    <p class="section-label">Templates</p>
+                    <h2>My Routines</h2>
+                </div>
+
+                <button
+                    id="show-routine-form-button"
+                    class="primary-button"
+                >
+                    New Routine
+                </button>
+            </div>
+
+            <div
+                id="routine-form-container"
+                class="form-card hidden"
+            >
+                <h3 id="routine-form-title">Create Routine</h3>
+
+                <label for="routine-name">
+                    Routine name
+                </label>
+
+                <input
+                    type="text"
+                    id="routine-name"
+                    placeholder="Example: Push Day"
+                >
+
+                <label for="exercise-search">
+                    Add exercises
+                </label>
+
+                <div class="inline-form">
+                    <div class="exercise-selector">
+                        <input
+                            type="search"
+                            id="exercise-search"
+                            placeholder="Search exercises"
+                            autocomplete="off"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-expanded="false"
+                            aria-controls="exercise-options"
+                        >
+
+                        <div
+                            id="exercise-options"
+                            class="exercise-options hidden"
+                            role="listbox"
+                        ></div>
+                    </div>
+
+                    <button
+                        id="add-exercise-button"
+                        class="secondary-button"
+                        disabled
+                    >
+                        Add
+                    </button>
+                </div>
+
+                <p id="exercise-selector-status" class="selector-status" aria-live="polite"></p>
+
+                <div id="new-routine-exercises"></div>
+
+                <div class="form-actions">
+                    <button
+                        id="cancel-routine-button"
+                        class="secondary-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        id="save-routine-button"
+                        class="primary-button"
+                    >
+                        Save Routine
+                    </button>
+                </div>
+            </div>
+
+            <div id="routines-list"></div>
+        </section>
+
+        <!-- HISTORY PAGE -->
+        <section id="history-page" class="page">
+            <div class="section-heading">
+                <div>
+                    <p class="section-label">Previous sessions</p>
+                    <h2>Workout History</h2>
+                </div>
+
+                <button
+                    id="clear-history-button"
+                    class="danger-outline-button"
+                >
+                    Clear History
+                </button>
+            </div>
+
+            <div class="history-filter-card">
+                <label for="exercise-history-select">
+                    View history for a specific exercise
+                </label>
+
+                <select id="exercise-history-select">
+                    <option value="">
+                        Select an exercise
+                    </option>
+                </select>
+
+                <div id="exercise-history-results"></div>
+            </div>
+
+            <h3 class="history-section-title">
+                All Workouts
+            </h3>
+
+            <div id="history-list"></div>
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

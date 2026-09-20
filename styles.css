@@ -1,0 +1,502 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: #0f1014;
+    color: #f5f5f5;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.app-header {
+    padding: 24px 20px 18px;
+    text-align: center;
+    background-color: #17181e;
+    border-bottom: 1px solid #2b2d35;
+}
+
+.app-header h1 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.app-header p {
+    margin: 8px 0 0;
+    color: #9699a5;
+}
+
+.tab-navigation {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #17181e;
+    border-bottom: 1px solid #2b2d35;
+}
+
+.tab-button {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background-color: transparent;
+    color: #9699a5;
+    font-weight: bold;
+}
+
+.tab-button.active {
+    color: #ffffff;
+    border-bottom-color: #5b72ff;
+}
+
+.app-container {
+    width: min(900px, 100%);
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+    overflow-wrap: anywhere;
+}
+
+.page {
+    display: none;
+}
+
+.active-page {
+    display: block;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.section-heading,
+.workout-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.section-heading h2,
+.workout-header h2 {
+    margin: 3px 0;
+}
+
+.section-label {
+    margin: 0;
+    color: #788bff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.muted-text {
+    color: #9699a5;
+}
+
+.empty-state {
+    padding: 50px 24px;
+    text-align: center;
+    background-color: #17181e;
+    border: 1px solid #2b2d35;
+    border-radius: 16px;
+}
+
+.empty-state h2 {
+    margin-top: 0;
+}
+
+.primary-button,
+.secondary-button,
+.finish-button,
+.danger-outline-button {
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-weight: bold;
+}
+
+.primary-button {
+    border: none;
+    background-color: #5b72ff;
+    color: #ffffff;
+}
+
+.secondary-button {
+    border: 1px solid #3b3e49;
+    background-color: #252730;
+    color: #ffffff;
+}
+
+.danger-outline-button {
+    border: 1px solid #ff6767;
+    background-color: transparent;
+    color: #ff6767;
+}
+
+.finish-button {
+    width: 100%;
+    margin-top: 24px;
+    padding: 15px;
+    border: none;
+    background-color: #5b72ff;
+    color: #ffffff;
+    font-size: 16px;
+}
+
+.form-card,
+.routine-card,
+.exercise-card,
+.history-card,
+.history-filter-card {
+    margin-bottom: 16px;
+    padding: 18px;
+    background-color: #191a20;
+    border: 1px solid #2b2d35;
+    border-radius: 14px;
+}
+
+.form-card h3,
+.routine-card h3,
+.exercise-card h3,
+.history-card h3 {
+    margin-top: 0;
+}
+
+label {
+    display: block;
+    margin: 16px 0 7px;
+    color: #c3c5cc;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #353842;
+    border-radius: 8px;
+    outline: none;
+    background-color: #101116;
+    color: #ffffff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #5b72ff;
+}
+
+textarea {
+    min-height: 75px;
+    margin-top: 8px;
+    resize: vertical;
+}
+
+.inline-form {
+    display: flex;
+    gap: 10px;
+}
+
+.inline-form input {
+    flex: 1;
+}
+
+.exercise-selector {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.exercise-options {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid #353842;
+    border-radius: 10px;
+    background-color: #17181e;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+.exercise-option-group-title {
+    position: sticky;
+    top: 0;
+    margin: 0;
+    padding: 9px 12px;
+    background-color: #20222a;
+    color: #8b9aff;
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.exercise-option {
+    display: block;
+    width: 100%;
+    padding: 11px 12px;
+    border: 0;
+    border-bottom: 1px solid #292b33;
+    border-radius: 0;
+    background-color: transparent;
+    color: #f5f5f5;
+    text-align: left;
+}
+
+.exercise-option:hover,
+.exercise-option.active {
+    background-color: #2b2e39;
+}
+
+.exercise-option:disabled {
+    color: #696c77;
+    cursor: not-allowed;
+}
+
+.exercise-option-empty {
+    margin: 0;
+    padding: 14px 12px;
+    color: #9699a5;
+}
+
+.selector-status {
+    min-height: 18px;
+    margin: 7px 0 0;
+    color: #9699a5;
+    font-size: 13px;
+}
+
+.selector-status.error {
+    color: #ff8a8a;
+}
+
+#add-exercise-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.new-exercise-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding: 11px;
+    background-color: #252730;
+    border-radius: 8px;
+}
+
+.routine-card-header,
+.history-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.routine-exercise-list,
+.history-exercise-list {
+    margin: 14px 0;
+    padding-left: 20px;
+    color: #c0c2c9;
+}
+
+.routine-card-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.routine-card-actions button {
+    flex: 1;
+}
+
+.exercise-title {
+    color: #8b9aff;
+    font-size: 20px;
+}
+
+.set-table {
+    width: 100%;
+    margin-top: 14px;
+    border-collapse: collapse;
+}
+
+.set-table th {
+    padding: 8px 4px;
+    color: #9699a5;
+    font-size: 12px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.set-table td {
+    padding: 6px 4px;
+    text-align: center;
+}
+
+.set-table input {
+    padding: 10px 7px;
+    text-align: center;
+}
+
+.set-number {
+    width: 50px;
+    color: #b6b8c0;
+    font-weight: bold;
+}
+
+.previous-value {
+    color: #9699a5;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.remove-set-button,
+.remove-exercise-button {
+    border: none;
+    background-color: transparent;
+    color: #ff6767;
+    font-weight: bold;
+}
+
+.add-set-button {
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px;
+    border: 1px dashed #4a4d59;
+    border-radius: 8px;
+    background-color: transparent;
+    color: #aeb2bd;
+}
+
+.exercise-note-label {
+    margin-top: 18px;
+}
+
+.history-filter-card {
+    margin-bottom: 28px;
+}
+
+.history-section-title {
+    margin-top: 30px;
+}
+
+.history-exercise {
+    margin-bottom: 18px;
+}
+
+.history-exercise h4 {
+    margin-bottom: 8px;
+}
+
+.history-set {
+    display: inline-block;
+    margin: 4px 5px 4px 0;
+    padding: 6px 9px;
+    background-color: #272932;
+    border-radius: 7px;
+    color: #d8d9df;
+    font-size: 13px;
+}
+
+.exercise-history-entry {
+    margin-top: 16px;
+    padding: 14px;
+    background-color: #24262e;
+    border-radius: 10px;
+}
+
+.exercise-history-entry h4 {
+    margin: 0 0 5px;
+}
+
+.exercise-history-entry p {
+    margin: 5px 0;
+}
+
+.note-display {
+    margin-top: 10px;
+    color: #b9bbc4;
+    font-style: italic;
+}
+
+.edit-routine-button {
+    border: 1px solid #3b3e49;
+    background-color: #252730;
+    color: #ffffff;
+}
+
+@media (max-width: 600px) {
+    .section-heading,
+    .workout-header,
+    .routine-card-header,
+    .history-card-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .inline-form {
+        flex-direction: column;
+    }
+
+    .exercise-options {
+        max-height: 260px;
+    }
+
+    .routine-card-actions {
+        flex-direction: column;
+    }
+
+    .set-table th,
+    .set-table td {
+        padding: 5px 2px;
+    }
+
+    .set-table input {
+        padding: 9px 4px;
+        min-width: 0;
+    }
+
+    /* Keep all five columns inside narrow phone screens. */
+    .set-table {
+        table-layout: fixed;
+    }
+
+    .set-table th:first-child,
+    .set-table th:last-child {
+        width: 12%;
+    }
+
+    .set-table th:nth-child(2) {
+        width: 26%;
+    }
+
+    .previous-value {
+        font-size: 11px;
+        white-space: normal;
+    }
+}
