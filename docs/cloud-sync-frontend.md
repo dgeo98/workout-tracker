@@ -54,7 +54,7 @@ node --test tests/auth-backup.test.cjs tests/profile-workspace.test.cjs tests/cl
 
 ## Live pilot: laptop first
 
-The user has confirmed cross-browser synchronization locally and requested GitHub Pages testing to avoid LAN firewall issues. Once the latest Pages build is verified, use `https://dgeo98.github.io/workout-tracker/` on both laptop and phone. Sign in, select the same profile, and explicitly enable sync on each browser/device. The hosted origin has its own local storage: existing drafts and unsynced local requests do not move automatically, so confirm pending local data is synced or backed up before leaving the local app. No Windows network change is needed for the hosted test.
+The user has confirmed cross-browser synchronization locally and requested GitHub Pages testing to avoid LAN firewall issues. The Pages release is now verified: use `https://dgeo98.github.io/workout-tracker/` on both laptop and phone. Sign in, select the same profile, and explicitly enable sync on each browser/device. The hosted origin has its own local storage: existing drafts and unsynced local requests do not move automatically, so confirm pending local data is synced or backed up before leaving the local app. No Windows network change is needed for the hosted test.
 
 1. Download a backup. With the local server running, open `http://127.0.0.1:8000/` and hard-refresh with Ctrl+F5. Sign in and select Dilip.
 2. Click Enable cloud sync / Upload local data & enable cloud sync, review the counts, and confirm only if you want those local records uploaded. If you want to retain them solely as an archive, use the separately confirmed cloud-copy option instead.
@@ -64,7 +64,9 @@ The user has confirmed cross-browser synchronization locally and requested GitHu
 6. In a loaded page, simulate a network outage, finish a sample workout, and check that it remains locally visible with a retained pending save/error. Restore network and click Refresh / retry sync. Confirm the other browser sees exactly one copy after refresh. Keep the page open during this outage test.
 7. For a real version conflict, open the SAME routine for editing in both browsers before saving either. Save one, then the other. The second should pause with a conflict; deliberately choose one resolution and check the retained archive/backup. Use only sample records for deletion tests; do not clear real history as a test.
 
-## Phone test without deploying
+## Optional LAN test (hosted test recommended)
+
+The app is now published, so prefer the verified HTTPS link above. The older LAN method below is optional and was blocked by the laptop's existing Public-network firewall rules; no firewall settings were changed.
 
 The currently started server is laptop-loopback-only. To serve temporarily to your phone, open PowerShell in the repository and run a separate server on a different port:
 

@@ -1,5 +1,7 @@
 # Workout Tracker
 
+Open the [hosted workout tracker](https://dgeo98.github.io/workout-tracker/) on your laptop or phone. Sign in, select a profile, and enable cloud sync on each browser/device. Unfinished drafts stay on their original device.
+
 A mobile-friendly workout tracker built with plain HTML, CSS, and JavaScript. It runs entirely in the browser and can be deployed directly as a static website, including on GitHub Pages. No build step or frontend framework is required. Supabase cloud sync is available as an opt-in pilot for each profile/device; unfinished drafts remain local.
 
 ## Shared login, profiles, and backups
