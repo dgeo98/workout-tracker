@@ -2,7 +2,7 @@
 
 ## Current behavior
 
-Automatic startup update (December 28): empty device/profile workspaces now connect automatically after profile selection; the normal enable step is removed. Existing local-only records still require an upload/cloud-copy decision, and data created while startup loading is in progress is never implicitly uploaded. The new behavior passes 30 automated checks and is approved for publication.
+Automatic startup update (December 28): empty device/profile workspaces now connect automatically after profile selection; the normal enable step is removed. Existing local-only records still require an upload/cloud-copy decision, and data created while startup loading is in progress is never implicitly uploaded. The new behavior passes 30 automated checks and is published; Pages deployment and live assets were verified.
 
 Cloud sync starts automatically for an empty workspace under the selected authenticated profile. Workspaces containing saved local-only routines/history remain behind an explicit upload review; connecting never silently imports those records. No local data was automatically uploaded by this implementation. The original legacy keys remain untouched. No additional SQL migration is needed: the user already applied 003 and ran the scoped database smoke test successfully.
 
