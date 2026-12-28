@@ -1,6 +1,35 @@
 # Workout Tracker
 
-A mobile-friendly workout tracker built with plain HTML, CSS, and JavaScript. It runs entirely in the browser and can be deployed directly as a static website, including on GitHub Pages. No build step, package installation, Node.js, framework, database, or authentication is required.
+A mobile-friendly workout tracker built with plain HTML, CSS, and JavaScript. It runs entirely in the browser and can be deployed directly as a static website, including on GitHub Pages. No build step or frontend framework is required. Supabase cloud sync is available as an opt-in pilot for each profile/device; unfinished drafts remain local.
+
+## Shared login, profiles, and backups
+
+Each profile has independent routines/history and local drafts. See [cloud sync behavior and live testing](docs/cloud-sync-frontend.md). Cloud saving is OFF until you explicitly enable it for that profile on that device. Enabling merges/uploads local records after confirmation; no automatic upload was performed by this implementation.
+
+The user has applied the [cloud-save SQL](docs/cloud-sync-review.md), confirmed permissions, and passed the scoped rollback smoke test. Do not rerun any of the existing migrations. Signed-in frontend and phone/laptop pilot checks remain pending.
+
+Review [the profile design and manual setup steps](docs/profiles-review.md) and the new [profiles SQL migration](supabase/002_profiles.sql). The migration is populated with the user-provided shared Auth UUID and names Dilip and Keertana, and the user has confirmed successful execution and the two profile rows. Do not rerun it. The app reads the two server-provisioned profiles after login, remembers a valid last choice on each device, and provides Switch Profile without signing out. The workspace is hidden until a valid profile is selected. Cloud writes run only after that device/profile opts in; legacy storage is never automatically imported.
+
+The Account & backup card downloads a version 3 JSON file containing exact raw legacy keys, profile workspaces (including saved drafts), pending cloud requests, recovery archives, and unsaved in-memory recovery snapshots. Authentication tokens are excluded. Confirm the download before clearing browser data. If storage reads fail but unsaved recovery exists, the export is explicitly labeled recovery-only. No import/restore UI exists yet.
+
+Set the public `url` and `publishableKey` values in `supabase-config.js`. Only an HTTPS project URL and an `sb_publishable_...` key are accepted. Never use a secret/service-role key or database password. These public settings will be visible to anyone who loads the app. Authentication uses a version-pinned Supabase JS SDK loaded from jsDelivr; it requires internet access. Auth/profile failures leave export available.
+
+Use a local HTTP server for testing, not `file://`. Keep email/password login enabled and turn off **Allow new users to sign up** in Supabase Auth general settings. Registration controls and calls have been removed from the app, but the project setting must be disabled manually to close the signup API. Configure the Site URL and allowed redirects to the actual application URLs, including the repository path and local test URL, for example `http://127.0.0.1:8000/`.
+
+Sign in using the existing shared account, choose a profile, reload to restore the session/last profile, and sign out on this browser. Supabase manages password verification and session refresh. Its session and the selected profile ID use separate project/account-scoped keys; the app never stores the password. This phase does not include a password-reset screen.
+
+**Selecting a profile loads only that profile's local workspace.** Profiles start empty and legacy data is not automatically imported. Enabling cloud sync adds the signed-in profile's cloud records and queues its local changes safely. Both people sharing the Auth login can select both profiles. The database smoke test passed using simulated database roles; real authenticated frontend and additional API checks remain part of the live pilot.
+
+Page load no longer writes normalized routines back into localStorage. Explicit existing routine/workout edits and delete controls retain their current local behavior. No migration runs from the app. Enabled profiles send durable pending requests to the approved RPC functions.
+
+Tests: `node --test tests/auth-backup.test.cjs tests/profile-workspace.test.cjs tests/cloud-sync.test.cjs` with Node.js available. Automated tests use a fake Auth client and browser elements to check backup fidelity, token exclusion, storage failure feedback, configuration validation, session-driven controls, auth errors, and sign-out without legacy writes. They do not prove live Supabase delivery, browser rendering, or RLS isolation.
+
+Manual validation before cloud saving:
+
+1. Download backups on every device/origin with real data and check the files. Confirm both legacy keys are unchanged after reload, authentication, and export.
+2. After the profiles migration, sign in, select/switch profiles, reload, and sign out. Test incorrect credentials, offline/CDN/profile failures, narrow-screen layout, and a second tab receiving sign-out events. Sign-out is local to this browser, not all devices.
+3. Use the shared and an unrelated test Auth account to verify the RLS scenarios in `docs/profiles-review.md` before enabling cloud workouts. No database-isolation claim is based solely on mock tests.
+4. After selecting a profile, regression-test routine editing, start/finish/cancel, set entry, notes, history, previous sets, and backup. Cloud sync is implemented as an explicit opt-in pilot; complete the live tests in `docs/cloud-sync-frontend.md`. Legacy import and automatic recovery restore remain deferred.
 
 ## Features
 
@@ -20,7 +49,7 @@ A mobile-friendly workout tracker built with plain HTML, CSS, and JavaScript. It
 - `.nojekyll`: tells GitHub Pages to serve this folder without Jekyll processing.
 - `.gitignore`: excludes local editor, operating system, temporary, and environment files.
 
-Keep the three application files together in the published folder with their current lowercase filenames. There are no absolute local paths, network API calls, external assets, or server-side routes. Navigation switches sections within the page, so no routing rewrites are needed. Relative asset paths also work under a repository URL such as `/workout-tracker/`.
+Keep the application files, including `auth.js`, `profile-storage.js`, `cloud-sync.js`, `backup.js`, and `supabase-config.js`, together with their current lowercase filenames. Auth and profile selection use Supabase over HTTPS; the SDK loads from jsDelivr. There are no server-side routes. Navigation switches sections within the page, so no routing rewrites are needed. Relative asset paths work under a repository URL such as `/workout-tracker/`.
 
 ## Run locally
 
@@ -37,7 +66,7 @@ Open <http://127.0.0.1:8000/>. Stop the server with Ctrl+C. Python is only an op
 
 The existing keys are `workoutTrackerRoutines` and `workoutTrackerHistory`. Their names and data formats are unchanged.
 
-Routines and completed workouts persist in the same browser profile and origin. Exercise notes are saved with completed workouts. An unfinished workout and unsaved routine edits are held in memory and are lost on refresh or closing the page; finish and save before leaving.
+Routines and completed workouts persist in the same browser profile and origin. Exercise notes are saved with completed workouts. Profile workouts and routine-form edits are saved as local drafts. Failed writes remain in memory and require recovery export before leaving. Local success is not a Supabase save.
 
 Local files, localhost, and GitHub Pages have separate storage. Publishing the app does not upload or migrate your existing workout data. Data does not sync between devices or browsers, and clearing site data removes it. Storage must be allowed by the browser. Private browsing may discard data when the session closes. Project sites on the same `https://USERNAME.github.io` origin share localStorage, so copies of this tracker using these keys share data there.
 

@@ -15,7 +15,7 @@
         <p>Track routines, sets, reps, and progress.</p>
     </header>
 
-    <nav class="tab-navigation">
+    <nav class="tab-navigation" hidden>
         <button class="tab-button active" data-page="workout-page">
             Workout
         </button>
@@ -30,6 +30,43 @@
     </nav>
 
     <main class="app-container">
+        <section class="account-card" aria-labelledby="account-heading">
+            <h2 id="account-heading">Account &amp; backup</h2>
+            <p id="account-status" role="status">Loading account settings…</p>
+            <form id="account-form" hidden>
+                <label for="account-email">Email</label>
+                <input id="account-email" type="email" autocomplete="email" required>
+                <label for="account-password">Password</label>
+                <input id="account-password" type="password" autocomplete="current-password" required>
+                <div class="form-actions">
+                    <button type="submit" class="primary-button">Sign in</button>
+                </div>
+            </form>
+            <button id="sign-out-button" class="secondary-button" hidden>Sign out</button>
+            <button id="switch-profile-button" class="secondary-button" hidden>Switch Profile</button>
+            <p id="account-message" role="status" aria-live="polite"></p>
+            <p class="muted-text">Each profile has its own routines and history. Enable cloud sync below to share them across devices. Unfinished drafts stay on this device.</p>
+            <button id="export-backup-button" class="secondary-button">Download local backup</button>
+            <p id="backup-status" role="status" aria-live="polite">Back up each device separately. Backup includes profile workspaces and saved drafts, plus any original local data.</p>
+        </section>
+
+        <section id="profile-picker" class="account-card" hidden aria-labelledby="profile-heading">
+            <h2 id="profile-heading">Who is working out?</h2>
+            <p id="profile-status" role="status">Loading profiles...</p>
+            <div id="profile-options" class="profile-options"></div>
+            <button id="retry-profiles-button" class="secondary-button">Reload profiles</button>
+        </section>
+
+        <div id="tracker-content" hidden>
+        <p id="workspace-status" class="local-data-notice" role="status" aria-live="polite">Select a profile to load its local workspace.</p>
+        <button id="retry-local-save" class="secondary-button" hidden>Retry local save</button>
+        <p id="cloud-status" class="local-data-notice" role="status" aria-live="polite"></p>
+        <div class="sync-actions">
+            <button id="enable-cloud-sync" class="primary-button">Enable cloud sync</button>
+            <button id="refresh-cloud-sync" class="secondary-button" hidden>Refresh / retry sync</button>
+            <button id="keep-local-conflict" class="secondary-button" hidden>Reapply pending changes</button>
+            <button id="use-cloud-copy" class="secondary-button" hidden>Use cloud copy; archive local work</button>
+        </div>
 
         <!-- WORKOUT PAGE -->
         <section id="workout-page" class="page active-page">
@@ -195,8 +232,14 @@
             <div id="history-list"></div>
         </section>
 
+        </div>
     </main>
 
+    <script src="profile-storage.js"></script>
+    <script src="cloud-sync.js"></script>
     <script src="script.js"></script>
+    <script src="backup.js"></script>
+    <script src="supabase-config.js"></script>
+    <script type="module" src="auth.js"></script>
 </body>
 </html>

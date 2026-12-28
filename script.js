@@ -1,5 +1,12 @@
-const ROUTINES_STORAGE_KEY = "workoutTrackerRoutines";
-const HISTORY_STORAGE_KEY = "workoutTrackerHistory";
+const workspaceStorage = new window.ProfileStorage({
+    getItem: key => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value)
+});
+let workspaceScope = null;
+let hydratingWorkspace = false;
+let workspaceSync = null;
+let workspacePrevious = null;
+const cloudEngine = window.CloudSync ? new window.CloudSync(workspaceStorage, acceptCloudState) : null;
 
 const EXERCISE_LIBRARY = {
     Chest: [
@@ -55,11 +62,8 @@ const EXERCISE_LIBRARY = {
     ]
 };
 
-let routines = normalizeRoutines(
-    loadFromStorage(ROUTINES_STORAGE_KEY)
-);
-
-let workoutHistory = loadFromStorage(HISTORY_STORAGE_KEY);
+let routines = [];
+let workoutHistory = [];
 
 let newRoutineExercises = [];
 let editingRoutineId = null;
@@ -259,6 +263,7 @@ function openNewRoutineForm() {
 
     routineFormContainer.classList.remove("hidden");
     routineNameInput.focus();
+    persistWorkspace();
 }
 
 function openEditRoutineForm(routineId) {
@@ -289,6 +294,7 @@ function openEditRoutineForm(routineId) {
 
     routineFormContainer.classList.remove("hidden");
     routineNameInput.focus();
+    persistWorkspace();
 }
 
 function addExerciseToRoutineForm() {
@@ -320,6 +326,7 @@ function addExerciseToRoutineForm() {
     exerciseSearchInput.focus();
 
     renderNewRoutineExercises();
+    persistWorkspace();
 }
 
 function renderExerciseOptions() {
@@ -479,12 +486,17 @@ function renderNewRoutineExercises() {
 
                 newRoutineExercises.splice(index, 1);
                 renderNewRoutineExercises();
+                persistWorkspace();
             });
         });
 }
 
 saveRoutineButton.addEventListener("click", function () {
     const routineName = routineNameInput.value.trim();
+    if (routineName.length > 200 || newRoutineExercises.length > 100) {
+        alert('Use a routine name of at most 200 characters and at most 100 exercises.');
+        return;
+    }
 
     if (routineName === "") {
         alert("Enter a routine name.");
@@ -521,9 +533,8 @@ saveRoutineButton.addEventListener("click", function () {
         });
     }
 
-    saveToStorage(ROUTINES_STORAGE_KEY, routines);
-
     resetRoutineForm();
+    persistWorkspace();
     renderRoutines();
 });
 
@@ -540,6 +551,7 @@ function resetRoutineForm() {
     renderNewRoutineExercises();
 
     routineFormContainer.classList.add("hidden");
+    persistWorkspace();
 }
 
 /*
@@ -652,7 +664,7 @@ function deleteRoutine(routineId) {
         return routine.id !== routineId;
     });
 
-    saveToStorage(ROUTINES_STORAGE_KEY, routines);
+    persistWorkspace();
     renderRoutines();
 }
 
@@ -711,6 +723,7 @@ function startWorkout(routineId) {
 */
 
 function renderActiveWorkout() {
+    persistWorkspace();
     if (!activeWorkout) {
         noActiveWorkout.classList.remove("hidden");
         activeWorkoutContainer.classList.add("hidden");
@@ -743,7 +756,7 @@ function renderActiveWorkout() {
                     : null;
 
                 const previousText = previousSet
-                    ? `${previousSet.weight || 0} × ${previousSet.reps || 0}`
+                    ? `${previousSet.weight || 0} ${previousSet.weightUnit || 'lb'} × ${previousSet.reps || 0}`
                     : "—";
 
                 return `
@@ -753,7 +766,7 @@ function renderActiveWorkout() {
                         </td>
 
                         <td class="previous-value">
-                            ${previousText}
+                            ${escapeHtml(previousText)}
                         </td>
 
                         <td>
@@ -762,7 +775,7 @@ function renderActiveWorkout() {
                                 min="0"
                                 step="0.5"
                                 placeholder="0"
-                                value="${set.weight}"
+                                value="${escapeHtml(set.weight)}"
                                 data-exercise-id="${exercise.id}"
                                 data-set-id="${set.id}"
                                 data-field="weight"
@@ -775,7 +788,7 @@ function renderActiveWorkout() {
                                 min="0"
                                 step="1"
                                 placeholder="0"
-                                value="${set.reps}"
+                                value="${escapeHtml(set.reps)}"
                                 data-exercise-id="${exercise.id}"
                                 data-set-id="${set.id}"
                                 data-field="reps"
@@ -893,6 +906,7 @@ function attachExerciseNoteEvents() {
 
                 if (exercise) {
                     exercise.notes = textarea.value;
+                    persistWorkspace();
                 }
             });
         });
@@ -913,6 +927,7 @@ function updateSetValue(exerciseId, setId, field, value) {
 
     if (set) {
         set[field] = value;
+        persistWorkspace();
     }
 }
 
@@ -989,10 +1004,19 @@ finishWorkoutButton.addEventListener("click", function () {
     if (!activeWorkout) {
         return;
     }
+    if (Array.from(activeExercisesContainer.querySelectorAll('input[type="number"]'))
+        .some(input => !input.reportValidity())) return;
+    if (activeWorkout.exercises.reduce((count, exercise) => count + exercise.sets.length, 0) > 2000) {
+        alert('A workout can contain at most 2,000 sets.');
+        return;
+    }
 
+    const completedTime = new Date();
     const completedWorkout = {
         ...activeWorkout,
-        completedAt: new Date().toISOString(),
+        completedAt: completedTime.toISOString(),
+        workoutDate: `${completedTime.getFullYear()}-${String(completedTime.getMonth() + 1).padStart(2, '0')}-${String(completedTime.getDate()).padStart(2, '0')}`,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 
         exercises: activeWorkout.exercises.map(function (exercise) {
             return {
@@ -1018,14 +1042,17 @@ finishWorkoutButton.addEventListener("click", function () {
         return;
     }
 
-    workoutHistory.unshift(completedWorkout);
-
-    saveToStorage(
-        HISTORY_STORAGE_KEY,
-        workoutHistory
-    );
-
+    const previousHistory = workoutHistory;
+    const previousDraft = activeWorkout;
+    workoutHistory = [completedWorkout, ...workoutHistory];
     activeWorkout = null;
+    if (!persistWorkspace()) {
+        // Keep the entered workout visible until the whole snapshot is durable.
+        workoutHistory = previousHistory;
+        activeWorkout = previousDraft;
+        persistWorkspace();
+        return;
+    }
 
     renderActiveWorkout();
     renderHistory();
@@ -1084,7 +1111,7 @@ function renderHistory() {
                     .map(function (set) {
                         return `
                             <span class="history-set">
-                                ${set.weight || 0} lb × ${set.reps || 0}
+                                ${escapeHtml(set.weight || 0)} ${escapeHtml(set.weightUnit || 'lb')} × ${escapeHtml(set.reps || 0)}
                             </span>
                         `;
                     })
@@ -1236,7 +1263,7 @@ function renderSpecificExerciseHistory() {
             .map(function (set) {
                 return `
                     <span class="history-set">
-                        ${set.weight || 0} lb × ${set.reps || 0}
+                        ${escapeHtml(set.weight || 0)} ${escapeHtml(set.weightUnit || 'lb')} × ${escapeHtml(set.reps || 0)}
                     </span>
                 `;
             })
@@ -1282,10 +1309,7 @@ clearHistoryButton.addEventListener("click", function () {
     workoutHistory = [];
     selectedExerciseHistory = "";
 
-    saveToStorage(
-        HISTORY_STORAGE_KEY,
-        workoutHistory
-    );
+    persistWorkspace();
 
     renderHistory();
 });
@@ -1294,52 +1318,159 @@ clearHistoryButton.addEventListener("click", function () {
     STORAGE AND HELPERS
 */
 
-function saveToStorage(key, data) {
-    localStorage.setItem(
-        key,
-        JSON.stringify(data)
-    );
+function workspaceSnapshot() {
+    return {
+        version: 1, routines, history: workoutHistory, draft: activeWorkout, sync: workspaceSync,
+        routineDraft: routineFormContainer.classList.contains('hidden') ? null : {
+            name: routineNameInput.value, editingId: editingRoutineId,
+            exercises: newRoutineExercises
+        }
+    };
 }
 
-function loadFromStorage(key) {
-    const savedData = localStorage.getItem(key);
-
-    if (!savedData) {
-        return [];
-    }
-
+function persistWorkspace() {
+    if (hydratingWorkspace || !workspaceScope) return true;
+    const notice = document.querySelector('#workspace-status');
     try {
-        return JSON.parse(savedData);
+        let state = workspaceSnapshot();
+        if (window.CloudSync) state = window.CloudSync.stage(workspacePrevious, state);
+        workspaceStorage.save(workspaceScope, state);
+        workspaceSync = state.sync;
+        workspacePrevious = JSON.parse(JSON.stringify(state));
+        renderSyncStatus();
+        if (state.sync?.enabled && state.sync.queue.length && !state.sync.error && !state.sync.conflict) {
+            const scope = {...workspaceScope};
+            queueMicrotask(() => cloudEngine?.run(scope));
+        }
+        return true;
     } catch (error) {
-        console.error(
-            `Could not load ${key}:`,
-            error
-        );
-
-        return [];
+        notice.textContent = `${workspaceScope.profileName}: NOT saved to browser storage. ${error.message} Keep this page open or download a backup for recovery.`;
+        document.querySelector('#retry-local-save').hidden = false;
+        return false;
     }
 }
 
-function normalizeRoutines(savedRoutines) {
-    return savedRoutines.map(function (routine) {
-        return {
-            ...routine,
-
-            exercises: routine.exercises.map(
-                function (exercise) {
-                    if (typeof exercise === "string") {
-                        return {
-                            id: createId(),
-                            name: exercise
-                        };
-                    }
-
-                    return exercise;
-                }
-            )
-        };
-    });
+function displayWorkspace(state, scope, changePage) {
+    hydratingWorkspace = true;
+    try {
+        workspaceScope = scope;
+        workspaceSync = state?.sync || null;
+        workspacePrevious = state ? JSON.parse(JSON.stringify(state)) : null;
+        routines = state?.routines || [];
+        workoutHistory = state?.history || [];
+        activeWorkout = state?.draft || null;
+        selectedExerciseHistory = '';
+        resetRoutineForm();
+        if (state?.routineDraft) {
+            editingRoutineId = state.routineDraft.editingId;
+            newRoutineExercises = state.routineDraft.exercises;
+            routineNameInput.value = state.routineDraft.name;
+            routineFormTitle.textContent = editingRoutineId ? 'Edit Routine' : 'Create Routine';
+            saveRoutineButton.textContent = editingRoutineId ? 'Save Changes' : 'Save Routine';
+            routineFormContainer.classList.remove('hidden');
+            renderNewRoutineExercises();
+        }
+        renderRoutines();
+        renderHistory();
+        renderActiveWorkout();
+        if (changePage) showPage(activeWorkout ? 'workout-page' : 'routines-page');
+        renderSyncStatus();
+    } finally { hydratingWorkspace = false; }
 }
+
+function acceptCloudState(scope, state, entities) {
+    if (!workspaceScope || workspaceStorage.key(scope) !== workspaceStorage.key(workspaceScope)) return;
+    if (entities) displayWorkspace(state, workspaceScope, false);
+    else {
+        workspaceSync = state.sync;
+        workspacePrevious = JSON.parse(JSON.stringify(state));
+        renderSyncStatus();
+    }
+}
+
+function renderSyncStatus() {
+    if (!workspaceScope) return;
+    const sync = workspaceSync;
+    const status = cloudEngine?.status(workspaceScope) || {};
+    const dirty = workspaceStorage.isUnsaved(workspaceScope);
+    document.querySelector('#workspace-status').textContent = dirty
+        ? `${workspaceScope.profileName}: NOT saved locally. Keep this page open and download recovery before leaving.`
+        : `${workspaceScope.profileName}: routines, history, and drafts saved on this device. Drafts are not synced.`;
+    document.querySelector('#retry-local-save').hidden = !dirty;
+    const count = sync?.queue.length || 0;
+    const error = sync?.error || status.message;
+    document.querySelector('#cloud-status').textContent = sync?.conflict
+        ? `Sync paused: another device changed this profile. Your pending work is retained. ${error || ''}`
+        : error ? `Needs attention: ${error}${count ? ` ${count} pending save(s) retained on this device.` : ''}`
+        : status.running ? 'Syncing with Supabase...'
+        : !sync?.enabled ? 'Cloud sync is off on this device. Enabling it will merge/upload the local records shown below.'
+        : count ? `Saved locally / ${count} pending cloud save(s).`
+        : !routineFormContainer.classList.contains('hidden') ? 'Cloud queue is empty. Save or cancel routine edits before cloud refresh.'
+        : 'Synced with Supabase at the last refresh. Refresh to check for changes on another device.';
+    const enable = document.querySelector('#enable-cloud-sync');
+    enable.hidden = Boolean(sync?.enabled);
+    enable.disabled = Boolean(status.running || dirty || !cloudEngine);
+    enable.textContent = routines.length || workoutHistory.length ? 'Upload local data & enable cloud sync' : 'Enable cloud sync';
+    const refresh = document.querySelector('#refresh-cloud-sync');
+    refresh.hidden = !sync?.enabled;
+    refresh.disabled = Boolean(status.running || dirty);
+    const keep = document.querySelector('#keep-local-conflict');
+    keep.hidden = !sync?.conflict;
+    keep.disabled = Boolean(status.running || dirty);
+    const useCloud = document.querySelector('#use-cloud-copy');
+    useCloud.hidden = !(sync?.conflict || error || (!sync?.enabled && (routines.length || workoutHistory.length)));
+    useCloud.disabled = Boolean(status.running || dirty);
+}
+
+window.WorkoutTracker = {
+    activate(scope) {
+        const same = scope && workspaceScope && workspaceStorage.key(scope) === workspaceStorage.key(workspaceScope);
+        if (same) return;
+        const state = scope ? workspaceStorage.load(scope) : null;
+        displayWorkspace(state, scope, true);
+        if (scope && workspaceStorage.isUnsaved(scope)) persistWorkspace();
+        if (scope && state?.sync?.enabled) queueMicrotask(() => cloudEngine?.run(scope));
+    },
+    setCloudSession(client, userId) {
+        const project = window.WORKOUT_SUPABASE_CONFIG?.url ? new URL(window.WORKOUT_SUPABASE_CONFIG.url).hostname : null;
+        cloudEngine?.setSession(client, userId, project);
+        if (workspaceScope) {
+            const scope = {...workspaceScope};
+            queueMicrotask(() => cloudEngine?.run(scope));
+        }
+    },
+    recovery: () => workspaceStorage.recovery()
+};
+
+function syncCurrent(retry = false) {
+    if (workspaceScope && cloudEngine) return cloudEngine.run({...workspaceScope}, retry);
+}
+
+document.querySelector('#enable-cloud-sync').addEventListener('click', () => {
+    if (!workspaceScope || !cloudEngine) return;
+    if (confirm(`${workspaceScope.profileName}: enable sync and upload ${routines.length} local routine(s) and ${workoutHistory.length} completed workout(s)? Cloud records will be merged; differing IDs that conflict will pause the upload. Drafts stay local.`)) {
+        cloudEngine.enable({...workspaceScope});
+    }
+});
+document.querySelector('#refresh-cloud-sync').addEventListener('click', () => syncCurrent(true));
+document.querySelector('#keep-local-conflict').addEventListener('click', () => {
+    if (workspaceScope && confirm('Reapply your pending changes over the latest cloud data? This can replace newer routine edits. An archive of your current local work will be kept in backups.')) {
+        cloudEngine.keepLocal({...workspaceScope});
+    }
+});
+document.querySelector('#use-cloud-copy').addEventListener('click', () => {
+    if (workspaceScope && confirm('Display the cloud copy and stop pending local changes? Your current local work and queue will be archived in backups. Unsaved routine-form edits will be archived; unfinished workouts stay local.')) {
+        cloudEngine.enable({...workspaceScope}, true);
+    }
+});
+document.querySelector('#retry-local-save').addEventListener('click', persistWorkspace);
+routineNameInput.addEventListener('input', persistWorkspace);
+window.addEventListener('online', () => syncCurrent(true));
+window.addEventListener('focus', () => syncCurrent(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCurrent(true); });
+window.addEventListener('beforeunload', function (event) {
+    if (workspaceStorage.hasUnsaved()) { event.preventDefault(); event.returnValue = ''; }
+});
 
 function createId() {
     if (crypto.randomUUID) {
@@ -1365,16 +1496,14 @@ function escapeHtml(value) {
     const temporaryElement =
         document.createElement("div");
 
-    temporaryElement.textContent = value || "";
+    temporaryElement.textContent = value == null ? "" : String(value);
 
-    return temporaryElement.innerHTML;
+    return temporaryElement.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 /*
     INITIAL PAGE LOAD
 */
-
-saveToStorage(ROUTINES_STORAGE_KEY, routines);
 
 renderRoutines();
 renderHistory();

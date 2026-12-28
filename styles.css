@@ -2,6 +2,37 @@
     box-sizing: border-box;
 }
 
+[hidden] { display: none !important; }
+
+.account-card {
+    background: #17181e;
+    border: 1px solid #2b2d35;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 24px;
+    overflow-wrap: anywhere;
+}
+
+.account-card h2 { margin-top: 0; }
+.account-card p { line-height: 1.5; }
+#account-form { display: grid; gap: 10px; max-width: 420px; }
+#account-form input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    color: #f5f5f5;
+    background: #0f1014;
+    border: 1px solid #555;
+    border-radius: 6px;
+}
+.account-card button:disabled { opacity: .6; cursor: wait; }
+.profile-options { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+.profile-options button { flex: 1 1 140px; min-height: 48px; overflow-wrap: anywhere; }
+.sync-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.sync-actions button { min-height: 44px; overflow-wrap: anywhere; }
+.local-data-notice { padding: 14px; border: 1px solid #75623c; border-radius: 8px; line-height: 1.5; }
+
 body {
     margin: 0;
     background-color: #0f1014;
