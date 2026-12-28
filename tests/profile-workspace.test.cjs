@@ -158,11 +158,43 @@ test('actual tracker handlers enqueue cloud saves, retain offline completions, a
     assert.equal(h.state().sync.queue.length, 1);
     assert.match(h.element('#cloud-status').textContent, /Needs attention/);
     h.activate('Keertana'); assert.equal(h.state().history.length, 0);
-    assert.equal(h.element('#enable-cloud-sync').hidden, false);
+    assert.equal(h.element('#enable-cloud-sync').hidden, true);
     h.activate('Dilip'); offline = false;
     h.element('#refresh-cloud-sync').handlers.click(); await settle();
     assert.equal(h.state().sync.queue.length, 0);
     assert.equal(writes.length, 2);
     assert.equal(remote.get('Dilip').history.length, 1);
     assert.match(h.element('#cloud-status').textContent, /Synced/);
+});
+
+test('profile selection automatically displays cloud routines without an enable button', async () => {
+    const backend = {async rpc(name, args) {
+        assert.equal(name, 'read_profile_snapshot');
+        return {data: {profileId: args.p_profile_id, syncVersion: 0, history: [], routines: [{
+            id: args.p_profile_id + '-routine', name: args.p_profile_id + ' routine',
+            exercises: [{id: args.p_profile_id + '-exercise', name: 'Bench Press'}]
+        }]}};
+    }};
+    const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
+    const h = app(new Map(), backend); h.activate('Dilip'); await settle();
+    assert.equal(h.state().routines[0].id, 'Dilip-routine');
+    assert.equal(h.element('#enable-cloud-sync').hidden, true);
+    h.activate('Keertana'); await settle();
+    assert.equal(h.state().routines[0].id, 'Keertana-routine');
+    const reloaded = app(h.data, backend); reloaded.activate('Dilip'); await settle();
+    assert.equal(reloaded.state().routines[0].id, 'Dilip-routine');
+    assert.equal(reloaded.element('#enable-cloud-sync').hidden, true);
+});
+
+test('preexisting local-only workspace stays intact behind an explicit upload choice', async () => {
+    const local = app(); local.activate('Dilip'); createRoutine(local);
+    const original = local.state().routines[0].id;
+    let requests = 0;
+    const backend = {async rpc() { requests++; throw new Error('Must not automatically upload local data'); }};
+    const h = app(local.data, backend); h.activate('Dilip');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(requests, 0);
+    assert.equal(h.state().routines[0].id, original);
+    assert.equal(h.element('#enable-cloud-sync').hidden, false);
+    assert.match(h.element('#cloud-status').textContent, /Local-only records need review/);
 });

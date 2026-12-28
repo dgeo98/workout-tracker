@@ -307,3 +307,36 @@ test('operation UUID fallback works when randomUUID is unavailable on an HTTP ph
     const staged = context.window.CloudSync.stage(previous, next);
     assert.match(staged.sync.queue[0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });
+
+test('empty devices automatically connect and read existing cloud records without uploading', async () => {
+    const backend = server(); backend.get('Dilip').routines.push(routine('already-saved'));
+    const h = client(backend); h.load('Dilip'); await h.engine.connect(scope('Dilip'));
+    assert.equal(h.state('Dilip').sync.enabled, true);
+    assert.equal(h.state('Dilip').routines[0].id, 'already-saved');
+    assert.equal(backend.commits, 0);
+    backend.get('Dilip').routines[0].name = 'Updated on laptop'; backend.get('Dilip').syncVersion++;
+    await h.engine.connect(scope('Dilip'));
+    assert.equal(h.state('Dilip').routines[0].name, 'Updated on laptop');
+});
+
+test('automatic connection never uploads or replaces existing local-only data', async () => {
+    const backend = server(); backend.get('Dilip').routines.push(routine('cloud-record'));
+    const h = client(backend); h.load('Dilip'); h.edit('Dilip', state => { state.routines.push(routine('local-record')); });
+    await h.engine.connect(scope('Dilip'));
+    assert.equal(backend.calls.length, 0);
+    assert.equal(h.state('Dilip').routines[0].id, 'local-record');
+    assert.equal(h.state('Dilip').sync.enabled, false);
+    assert.equal(backend.commits, 0);
+});
+
+test('local data created during automatic startup read still requires explicit upload review', async () => {
+    const backend = server(); const h = client(backend); h.load('Dilip');
+    let release; backend.readGate = new Promise(resolve => { release = resolve; });
+    const connecting = h.engine.connect(scope('Dilip')); await tick();
+    h.edit('Dilip', state => { state.routines.push(routine('typed-during-load')); });
+    release(); backend.readGate = null; await connecting;
+    assert.equal(backend.commits, 0);
+    assert.equal(h.state('Dilip').routines[0].id, 'typed-during-load');
+    assert.equal(h.state('Dilip').sync.enabled, false);
+    assert.equal(h.state('Dilip').sync.error, null);
+});

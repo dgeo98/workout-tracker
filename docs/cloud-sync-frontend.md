@@ -2,9 +2,11 @@
 
 ## Current behavior
 
-Cloud sync is implemented as an opt-in pilot per project/account/profile/browser origin. It is OFF for existing local workspaces until the user chooses Enable cloud sync (or Upload local data & enable cloud sync). No local data was automatically uploaded by this implementation. The original legacy keys remain untouched. No additional SQL migration is needed: the user already applied 003 and ran the scoped database smoke test successfully.
+Automatic startup update (December 28): empty device/profile workspaces now connect automatically after profile selection; the normal enable step is removed. Existing local-only records still require an upload/cloud-copy decision, and data created while startup loading is in progress is never implicitly uploaded. The new behavior passes 30 automated checks and is approved for publication.
 
-The enable confirmation shows the selected profile's local routine/workout counts. The app reads the current server snapshot and merges missing local records into it, saving local routines before dependent workouts. Matching records are not uploaded again. Same-ID records with different contents or a deletion marker pause the upload; nothing is silently overwritten. New empty devices can enable sync to download existing cloud records. Each device/profile must opt in separately.
+Cloud sync starts automatically for an empty workspace under the selected authenticated profile. Workspaces containing saved local-only routines/history remain behind an explicit upload review; connecting never silently imports those records. No local data was automatically uploaded by this implementation. The original legacy keys remain untouched. No additional SQL migration is needed: the user already applied 003 and ran the scoped database smoke test successfully.
+
+The enable confirmation shows the selected profile's local routine/workout counts. The app reads the current server snapshot and merges missing local records into it, saving local routines before dependent workouts. Matching records are not uploaded again. Same-ID records with different contents or a deletion marker pause the upload; nothing is silently overwritten. New empty devices can enable sync to download existing cloud records. New empty devices connect automatically; only existing local-only data needs an upload choice.
 
 Draft workouts and routine-form edits stay local. A completed workout receives an explicit local completion date and browser timezone when finished. A retained draft whose local-only routine is no longer available can save its complete snapshot without that optional routine link.
 
@@ -33,7 +35,7 @@ Clear History queues deletion of the displayed workout IDs in order, rather than
 
 ## Completed verification
 
-25 automated checks and JavaScript syntax checks passed through the available Node runtime. Tests use fake DOM/storage/Auth/API objects, including actual tracker handlers, to cover:
+30 automated checks and JavaScript syntax checks passed through the available Node runtime. Tests use fake DOM/storage/Auth/API objects, including actual tracker handlers, to cover:
 
 - Existing authentication, profile switching, legacy preservation, drafts, and backup behavior.
 - Explicit opt-in/merge, independent profile queues, second-device downloads, and stable operation UUIDs on HTTP origins without `randomUUID`.

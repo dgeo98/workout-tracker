@@ -45,7 +45,7 @@
             <button id="sign-out-button" class="secondary-button" hidden>Sign out</button>
             <button id="switch-profile-button" class="secondary-button" hidden>Switch Profile</button>
             <p id="account-message" role="status" aria-live="polite"></p>
-            <p class="muted-text">Each profile has its own routines and history. Enable cloud sync below to share them across devices. Unfinished drafts stay on this device.</p>
+            <p class="muted-text">Your profile's cloud routines and history load automatically. Unfinished drafts stay on this device. Existing local-only records need your approval before upload.</p>
             <button id="export-backup-button" class="secondary-button">Download local backup</button>
             <p id="backup-status" role="status" aria-live="polite">Back up each device separately. Backup includes profile workspaces and saved drafts, plus any original local data.</p>
         </section>
@@ -62,7 +62,7 @@
         <button id="retry-local-save" class="secondary-button" hidden>Retry local save</button>
         <p id="cloud-status" class="local-data-notice" role="status" aria-live="polite"></p>
         <div class="sync-actions">
-            <button id="enable-cloud-sync" class="primary-button">Enable cloud sync</button>
+            <button id="enable-cloud-sync" class="primary-button" hidden>Upload local data &amp; connect cloud</button>
             <button id="refresh-cloud-sync" class="secondary-button" hidden>Refresh / retry sync</button>
             <button id="keep-local-conflict" class="secondary-button" hidden>Reapply pending changes</button>
             <button id="use-cloud-copy" class="secondary-button" hidden>Use cloud copy; archive local work</button>

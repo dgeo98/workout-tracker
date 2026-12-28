@@ -1398,19 +1398,22 @@ function renderSyncStatus() {
         : `${workspaceScope.profileName}: routines, history, and drafts saved on this device. Drafts are not synced.`;
     document.querySelector('#retry-local-save').hidden = !dirty;
     const count = sync?.queue.length || 0;
+    const hasLocalRecords = routines.length > 0 || workoutHistory.length > 0;
     const error = sync?.error || status.message;
     document.querySelector('#cloud-status').textContent = sync?.conflict
         ? `Sync paused: another device changed this profile. Your pending work is retained. ${error || ''}`
         : error ? `Needs attention: ${error}${count ? ` ${count} pending save(s) retained on this device.` : ''}`
         : status.running ? 'Syncing with Supabase...'
-        : !sync?.enabled ? 'Cloud sync is off on this device. Enabling it will merge/upload the local records shown below.'
+        : !sync?.enabled ? hasLocalRecords
+            ? 'Local-only records need review before upload. Your saved cloud data will load after you choose how to handle these records.'
+            : 'Connecting to your saved cloud routines and history...'
         : count ? `Saved locally / ${count} pending cloud save(s).`
         : !routineFormContainer.classList.contains('hidden') ? 'Cloud queue is empty. Save or cancel routine edits before cloud refresh.'
         : 'Synced with Supabase at the last refresh. Refresh to check for changes on another device.';
     const enable = document.querySelector('#enable-cloud-sync');
-    enable.hidden = Boolean(sync?.enabled);
+    enable.hidden = Boolean(sync?.enabled) || (!hasLocalRecords && !error);
     enable.disabled = Boolean(status.running || dirty || !cloudEngine);
-    enable.textContent = routines.length || workoutHistory.length ? 'Upload local data & enable cloud sync' : 'Enable cloud sync';
+    enable.textContent = hasLocalRecords ? 'Upload local data & connect cloud' : 'Retry cloud connection';
     const refresh = document.querySelector('#refresh-cloud-sync');
     refresh.hidden = !sync?.enabled;
     refresh.disabled = Boolean(status.running || dirty);
@@ -1429,14 +1432,14 @@ window.WorkoutTracker = {
         const state = scope ? workspaceStorage.load(scope) : null;
         displayWorkspace(state, scope, true);
         if (scope && workspaceStorage.isUnsaved(scope)) persistWorkspace();
-        if (scope && state?.sync?.enabled) queueMicrotask(() => cloudEngine?.run(scope));
+        if (scope) queueMicrotask(() => cloudEngine?.connect(scope));
     },
     setCloudSession(client, userId) {
         const project = window.WORKOUT_SUPABASE_CONFIG?.url ? new URL(window.WORKOUT_SUPABASE_CONFIG.url).hostname : null;
         cloudEngine?.setSession(client, userId, project);
         if (workspaceScope) {
             const scope = {...workspaceScope};
-            queueMicrotask(() => cloudEngine?.run(scope));
+            queueMicrotask(() => cloudEngine?.connect(scope));
         }
     },
     recovery: () => workspaceStorage.recovery()

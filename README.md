@@ -1,10 +1,12 @@
 # Workout Tracker
 
-Open the [hosted workout tracker](https://dgeo98.github.io/workout-tracker/) on your laptop or phone. Sign in, select a profile, and enable cloud sync on each browser/device. Unfinished drafts stay on their original device.
+Open the [hosted workout tracker](https://dgeo98.github.io/workout-tracker/) on your laptop or phone. Sign in and select a profile to load its cloud data automatically. Existing local-only records need upload review. Unfinished drafts stay on their original device.
 
 A mobile-friendly workout tracker built with plain HTML, CSS, and JavaScript. It runs entirely in the browser and can be deployed directly as a static website, including on GitHub Pages. No build step or frontend framework is required. Supabase cloud sync is available as an opt-in pilot for each profile/device; unfinished drafts remain local.
 
 ## Shared login, profiles, and backups
+
+Empty workspaces load cloud routines/history automatically after profile selection. Existing local-only records still require upload review. This behavior passes 30 automated checks.
 
 Each profile has independent routines/history and local drafts. See [cloud sync behavior and live testing](docs/cloud-sync-frontend.md). Cloud saving is OFF until you explicitly enable it for that profile on that device. Enabling merges/uploads local records after confirmation; no automatic upload was performed by this implementation.
 

@@ -157,7 +157,15 @@
                 state.sync.conflict = state.sync.conflict || error.code === '40001';
             }); } catch (_) { this.notify(scope, this.state(scope)); }
         }
-        async enable(scope, useCloud = false) {
+        async connect(scope) {
+            if (!this.authorized(scope)) return;
+            const state = this.state(scope);
+            if (state.sync?.enabled) return this.run(scope, true);
+            // Existing local-only records still require explicit upload review.
+            if (state.routines.length || state.history.length) return;
+            return this.enable(scope, false, true);
+        }
+        async enable(scope, useCloud = false, automatic = false) {
             const key = this.storage.key(scope);
             if (this.running.has(key)) return;
             const epoch = this.epoch;
@@ -167,6 +175,11 @@
                 const remote = await this.snapshot(scope, epoch);
                 this.write(scope, state => {
                     const local = copy(state);
+                    // A user can create local data while the startup read is
+                    // in flight. Do not turn that read into an implicit upload.
+                    if (automatic && (local.routines.length || local.history.length)) {
+                        throw Object.assign(new Error('Review local records before upload.'), {code: 'LOCAL_UPLOAD_REQUIRED'});
+                    }
                     const sync = state.sync || blank();
                     if (sync.queue.some(op => op.expectedVersion !== null && !op.rejected) && !sync.conflict) {
                         throw new Error('Retry the uncertain save before replacing it with cloud data.');
@@ -195,7 +208,7 @@
                         queue, error: null, conflict: false, archive: savedArchive};
                 }, true);
                 this.messages.delete(key);
-            } catch (error) { this.fail(scope, error); }
+            } catch (error) { if (error.code !== 'LOCAL_UPLOAD_REQUIRED') this.fail(scope, error); }
             finally { this.running.delete(key); this.notify(scope, this.state(scope)); }
             if (this.state(scope).sync?.enabled && !this.state(scope).sync.error &&
                 !this.storage.isUnsaved(scope) && !this.messages.has(key)) return this.run(scope);
